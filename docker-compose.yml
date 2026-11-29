@@ -1,7 +1,26 @@
+# 일부러 위험하게 짠 compose (CommitGuard compose-check 데모용)
 services:
   db:
     image: mysql:8
     environment:
-      MYSQL_ROOT_PASSWORD: root1234
+      MYSQL_ROOT_PASSWORD: root1234        # [위험] 비밀번호 평문
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}    # (안전) 변수 참조 - 안 잡혀야 함
     ports:
-      - "3306:3306"
+      - "3306:3306"                        # [위험] DB 포트 외부 공개
+      - "127.0.0.1:33060:33060"            # (안전) 로컬 바인딩 - 안 잡혀야 함
+
+  app:
+    image: myapp:latest
+    privileged: true                       # [위험] privileged
+    network_mode: host                     # [위험] host 네트워크
+    cap_add:
+      - SYS_ADMIN                           # [위험] 위험 capability
+      - NET_BIND_SERVICE                    # (안전) 일반 capability - 안 잡혀야 함
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock   # [위험] Docker 소켓 (CRITICAL)
+      - /etc:/host-etc:ro                            # [위험] 민감 경로 마운트
+      - ./src:/app                                   # (안전) 프로젝트 상대경로
+      - app-data:/data                               # (안전) named volume
+
+volumes:
+  app-data:
